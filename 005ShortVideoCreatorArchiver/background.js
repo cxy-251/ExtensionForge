@@ -76,8 +76,10 @@ const LOG_TAG = "[短视频归档]";
 let queue = [];
 let pausedBy = {};              // 平台 -> true：这个平台暂停出队（正在下的照常下完）
 const isPaused = (p) => !!pausedBy[p];
-let active = 0;                 // 全部平台正在下载的数
-const activeBy = {};            // 平台 -> 正在下载的数
+// 通道占用不单独记数（加减计数一旦漏一次，通道就永远被假占着），每次都从这两张表实际数：
+//   inflight   已经拿到 downloadId、登记在下的
+//   starting   已经出队、正在等 chrome.downloads.download 返回 downloadId 的
+const starting = new Set();
 const inflight = new Map();
 
 // ---------- CDN 直链带上登录态 Cookie ----------
@@ -191,14 +193,15 @@ function savePaused() {
   return chrome.storage.local.set({ pausedBy }).catch(() => {});
 }
 
-function takeSlot(item) {
-  active++;
-  activeBy[item.platform] = (activeBy[item.platform] || 0) + 1;
+function usedSlots(platform) {
+  let n = 0;
+  for (const it of inflight.values()) if (it.platform === platform) n++;
+  for (const it of starting) if (it.platform === platform) n++;
+  return n;
 }
 
-function freeSlot(item) {
-  active = Math.max(0, active - 1);
-  activeBy[item.platform] = Math.max(0, (activeBy[item.platform] || 0) - 1);
+function activeCount() {
+  return inflight.size + starting.size;
 }
 
 async function reconcile(item) {
@@ -206,12 +209,10 @@ async function reconcile(item) {
   try { [d] = await chrome.downloads.search({ id: item.dlId }); } catch (_) {}
   if (d && d.url !== item.url) d = null;
   if (d && d.state === "complete") {
-    takeSlot(item);
     await onItemDone(item);
     return;
   }
   if (d && d.state === "in_progress") {
-    takeSlot(item);
     inflight.set(d.id, item);
     return;
   }
@@ -244,7 +245,7 @@ async function loadQueue() {
     else queue.push(item);
   }
   for (const item of pending) await reconcile(item);
-  console.log(LOG_TAG, "队列已载入", queue.length, "排队 /", active, "下载中");
+  console.log(LOG_TAG, "队列已载入", queue.length, "排队 /", activeCount(), "下载中");
 }
 
 const ready = loadQueue().catch((err) => console.warn(LOG_TAG, "载入队列失败", err));
@@ -289,6 +290,7 @@ function countByPlatform() {
   }
   for (const it of queue) if (out[it.platform]) out[it.platform].queued++;
   for (const it of inflight.values()) if (out[it.platform]) out[it.platform].active++;
+  for (const it of starting) if (out[it.platform]) out[it.platform].active++;
   return out;
 }
 
@@ -381,7 +383,7 @@ async function arcAdd(item) {
   await chrome.storage.local.set(patch);
 
   const n = (txtPending.get(k) || 0) + 1;
-  const drained = queue.length === 0 && active === 0;
+  const drained = queue.length === 0 && activeCount() === 0;
   if (n >= 5 || drained) {
     txtPending.set(k, 0);
     scheduleTxt(platform, author);
@@ -501,27 +503,34 @@ async function retryFailures(platform) {
 // ---------- 队列泵 ----------
 
 let pumping = false;
+let pumpBeat = 0;               // pump 最近一次有进展的时间；看门狗靠它发现 pump 卡死
 
 async function pump() {
   await ready;
   if (pumping) return;
   pumping = true;
+  pumpBeat = Date.now();
   try {
     await refreshAllCookieRulesGuarded();
     for (;;) {
+      pumpBeat = Date.now();
       // 找第一个所在平台没暂停、还有空通道的任务；都没有（满了、暂停了、队列空了）就等下次再来
-      const i = queue.findIndex((it) => !isPaused(it.platform) && (activeBy[it.platform] || 0) < PER_PLATFORM);
+      const i = queue.findIndex((it) => !isPaused(it.platform) && usedSlots(it.platform) < PER_PLATFORM);
       if (i < 0) break;
       const item = queue.splice(i, 1)[0];
-      takeSlot(item);
+      starting.add(item);
 
       try {
         const downloadId = await startDownload(item.url, item.path, "uniquify");
+        starting.delete(item);
         inflight.set(downloadId, item);
         item.dlId = downloadId;
         saveItem(item);
+        // 下得特别快（小图、被识别成网页立即取消）的，结束通知可能比 downloadId 先到，先存着的现在处理
+        const early = earlyEnds.get(downloadId);
+        if (early) { earlyEnds.delete(downloadId); await handleEnd(downloadId, early); }
       } catch (err) {
-        freeSlot(item);
+        starting.delete(item);
         await onItemFailed(item, String(err && err.message || err), true);
       }
 
@@ -534,7 +543,6 @@ async function pump() {
 }
 
 async function onItemDone(item) {
-  freeSlot(item);
   // 先记 dl:（去重依据）再删队列键：中间被打断最坏是 reconcile 再收尾一次，不会漏记
   if (item && item.workId) {
     try { await arcAdd(item); } catch (_) {}
@@ -577,6 +585,11 @@ const progressMem = new Map();   // downloadId -> { bytes, still }
 
 async function watchdog() {
   await ready;
+  // 启动下载那一步卡死（startDownload 一直不返回等）：超过 2 分钟没进展就放掉，重新 pump
+  if (pumping && Date.now() - pumpBeat > 120_000) {
+    console.warn(LOG_TAG, "pump 卡住超过 2 分钟，重置");
+    pumping = false;
+  }
   for (const [id, item] of [...inflight]) {
     let d = null;
     try { [d] = await chrome.downloads.search({ id }); } catch (_) {}
@@ -584,7 +597,6 @@ async function watchdog() {
     if (!d || d.state === "interrupted") {
       inflight.delete(id);
       progressMem.delete(id);
-      freeSlot(item);
       await onItemFailed(item, d ? (d.error || "interrupted") : "下载记录不见了");
       continue;
     }
@@ -690,26 +702,54 @@ chrome.downloads.onDeterminingFilename.addListener((d, suggest) => {
   suggest(name);
 });
 
-chrome.downloads.onChanged.addListener(async (delta) => {
-  if (!delta.state) return;
-  await ready;
-  if (delta.state.current !== "in_progress") noteDownloadEnded();
-  const item = inflight.get(delta.id);
-  if (!item) return;
+// downloadId 还没登记就先到的结束通知，等 pump 登记完再处理（只留最近的，免得越攒越多）
+const earlyEnds = new Map();   // downloadId -> delta
 
+async function handleEnd(id, delta) {
+  const item = inflight.get(id);
+  if (!item) return;
   if (delta.state.current === "complete") {
-    inflight.delete(delta.id);
+    inflight.delete(id);
     await onItemDone(item);
   } else if (delta.state.current === "interrupted") {
-    inflight.delete(delta.id);
-    freeSlot(item);
+    inflight.delete(id);
     await onItemFailed(item, delta.error ? delta.error.current : "interrupted");
   }
-  if (!queue.length && !active) {
+  if (!queue.length && !activeCount()) {
     flushPendingTxt();
     sweepSoon();
   }
+}
+
+chrome.downloads.onChanged.addListener(async (delta) => {
+  if (!delta.state) return;
+  await ready;
+  const ended = delta.state.current !== "in_progress";
+  if (ended) noteDownloadEnded();
+  if (!inflight.has(delta.id)) {
+    if (ended && starting.size) {
+      earlyEnds.set(delta.id, delta);
+      if (earlyEnds.size > 50) earlyEnds.delete(earlyEnds.keys().next().value);
+    }
+    return;
+  }
+  await handleEnd(delta.id, delta);
 });
+
+// 调试用：在扩展的 Service Worker 控制台里运行 svaDebug()
+globalThis.svaDebug = () => {
+  const by = {};
+  for (const p of Object.keys(PLATFORMS)) {
+    by[p] = { 排队: queue.filter((i) => i.platform === p).length, 占用通道: usedSlots(p), 暂停: isPaused(p) };
+  }
+  return {
+    各平台: by,
+    登记在下: [...inflight.entries()].map(([id, i]) => `${id} ${i.platform} …${i.path.slice(-40)}`),
+    正在发起: [...starting].map((i) => `${i.platform} …${i.path.slice(-40)}`),
+    pump运行中: pumping,
+    pump距上次进展秒: pumping ? Math.round((Date.now() - pumpBeat) / 1000) : null
+  };
+};
 
 // ---------- 消息 ----------
 
@@ -717,7 +757,7 @@ async function stateSnapshot() {
   await ready;
   return {
     queued: queue.length,
-    active,
+    active: activeCount(),
     pausedBy,
     stats: await ensureStats(),
     byPlatform: countByPlatform()
