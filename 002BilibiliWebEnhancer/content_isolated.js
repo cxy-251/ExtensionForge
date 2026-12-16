@@ -12,6 +12,7 @@
     sameTabScope: "bilibili",
     removeAds: true,
     blockCheese: true,
+    skipCharging: true,
     hideFloorCards: true,
     cleanHeader: true,
     minimalHomepage: true,
@@ -145,6 +146,12 @@
       root.removeAttribute("data-bili-enhancer-cheese");
     }
 
+    if (config.enabled && config.skipCharging) {
+      root.setAttribute("data-bili-enhancer-skip-charging", "1");
+    } else {
+      root.removeAttribute("data-bili-enhancer-skip-charging");
+    }
+
     if (config.enabled && config.cleanHeader) {
       root.setAttribute("data-bili-enhancer-header", "1");
     } else {
@@ -249,7 +256,27 @@
   const GRID_CARD_SELECTOR =
     ".feed-card, .bili-feed-card, .floor-single-card, .bili-live-card, .bili-dyn-list__item, .video-list-item, .col_3, .col_4";
   const VIDEO_OR_GRID_CARD_SELECTOR =
-    ".feed-card, .bili-feed-card, .floor-single-card, .bili-live-card, .bili-video-card, .bili-dyn-list__item, .video-list-item, .col_3, .col_4, .video-page-card-small, .video-page-operator-card, .cheese-card";
+    ".feed-card, .bili-feed-card, .floor-single-card, .bili-live-card, .bili-video-card, .bili-dyn-list__item, .video-list-item, .col_3, .col_4, .video-page-card-small, .video-page-operator-card, .cheese-card, .video-pod__item";
+
+  const chargingBvids = new Set();
+
+  function extractBvidFromHref(href) {
+    if (!href || typeof href !== "string") return "";
+    const m = href.match(/\/video\/(BV[\w]+)/);
+    return m ? m[1] : "";
+  }
+
+  function getCardBvid(card) {
+    if (!card || card.nodeType !== 1) return "";
+    const key = card.getAttribute("data-key");
+    if (key && key.startsWith("BV")) return key;
+    const links = card.querySelectorAll('a[href*="/video/BV"]');
+    for (let i = 0; i < links.length; i++) {
+      const bv = extractBvidFromHref(links[i].href);
+      if (bv) return bv;
+    }
+    return "";
+  }
 
   const AD_MARKER_SELECTOR = [
     ".bili-video-card__info--ad",
@@ -308,11 +335,16 @@
     "精品课"
   ]);
 
+  const CHARGING_BADGE_TEXTS = new Set([
+    "充电专属",
+    "充电"
+  ]);
+
   function getOuterCard(el) {
     if (!el || el.nodeType !== 1) return el;
     return (
       el.closest(GRID_CARD_SELECTOR) ||
-      el.closest(".bili-video-card, .video-page-card-small, .video-page-operator-card") ||
+      el.closest(".bili-video-card, .video-page-card-small, .video-page-operator-card, .video-pod__item") ||
       el
     );
   }
@@ -445,6 +477,28 @@
     for (let i = 0; i < badges.length; i++) {
       const txt = (badges[i].textContent || "").trim();
       if (CHEESE_BADGE_TEXTS.has(txt)) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  function checkCardAsCharging(card) {
+    if (!card || card.nodeType !== 1) return false;
+    if (card.classList.contains("recommended-swipe")) return false;
+
+    const bv = getCardBvid(card);
+    if (bv && chargingBvids.has(bv)) {
+      return true;
+    }
+
+    const badges = card.querySelectorAll(
+      ".badge, .bili-video-card__info--icon-text, .bili-video-card__info--rcmd-label, .bili-video-card__cover span, .bili-video-card__info--bottom > span, .charge-tag, [class*='upower'], [class*='charging']"
+    );
+    for (let i = 0; i < badges.length; i++) {
+      const txt = (badges[i].textContent || "").trim();
+      if (CHARGING_BADGE_TEXTS.has(txt) || txt.includes("充电专属")) {
         return true;
       }
     }
@@ -612,7 +666,7 @@
 
   function scanAdsAndFloors(root) {
     if (!config.enabled || !root || root.nodeType !== 1) return;
-    if (!config.removeAds && !config.hideFloorCards && !config.blockCheese) return;
+    if (!config.removeAds && !config.hideFloorCards && !config.blockCheese && !config.skipCharging) return;
 
     // 1. 独立广告条/侧栏元素（非网格视频卡）
     if (config.removeAds) {
@@ -641,7 +695,8 @@
       if (
         outer.getAttribute("data-bili-enhancer-ad") === "1" ||
         outer.getAttribute("data-bili-enhancer-cheese-card") === "1" ||
-        outer.getAttribute("data-bili-enhancer-floor") === "1"
+        outer.getAttribute("data-bili-enhancer-floor") === "1" ||
+        outer.getAttribute("data-bili-enhancer-charging-card") === "1"
       ) {
         continue;
       }
@@ -653,8 +708,29 @@
         markHiddenCard(outer, "data-bili-enhancer-cheese-card");
         continue;
       }
+      if (config.skipCharging && checkCardAsCharging(outer)) {
+        markHiddenCard(outer, "data-bili-enhancer-charging-card");
+        continue;
+      }
       if (config.hideFloorCards && checkCardAsFloorPromo(outer)) {
         markHiddenCard(outer, "data-bili-enhancer-floor");
+      }
+    }
+  }
+
+  function hideKnownChargingElements() {
+    if (!config.enabled || !config.skipCharging || chargingBvids.size === 0 || !document.documentElement) {
+      return;
+    }
+    const candidates = document.querySelectorAll(
+      '.video-pod__item[data-key^="BV"], .feed-card, .bili-feed-card, .bili-video-card, .video-page-card-small, .col_3, .col_4'
+    );
+    for (let i = 0; i < candidates.length; i++) {
+      const outer = getOuterCard(candidates[i]);
+      if (outer.getAttribute("data-bili-enhancer-charging-card") === "1") continue;
+      const bv = getCardBvid(outer);
+      if (bv && chargingBvids.has(bv)) {
+        markHiddenCard(outer, "data-bili-enhancer-charging-card");
       }
     }
   }
@@ -671,6 +747,12 @@
       const list = document.querySelectorAll('[data-bili-enhancer-cheese-card="1"]');
       for (let i = 0; i < list.length; i++) {
         list[i].removeAttribute("data-bili-enhancer-cheese-card");
+      }
+    }
+    if (!config.enabled || !config.skipCharging) {
+      const list = document.querySelectorAll('[data-bili-enhancer-charging-card="1"]');
+      for (let i = 0; i < list.length; i++) {
+        list[i].removeAttribute("data-bili-enhancer-charging-card");
       }
     }
     if (!config.enabled || !config.hideFloorCards) {
@@ -700,6 +782,21 @@
       if (!config.enabled) return;
       const targetEl = e.target;
       if (!targetEl || !targetEl.closest) return;
+
+      // 拦截已知充电专属视频的点击（合集条 / 卡片链接）
+      if (config.skipCharging && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+        const podOrLink = targetEl.closest('.video-pod__item[data-key^="BV"], a[href*="/video/BV"]');
+        if (podOrLink) {
+          const bv = podOrLink.getAttribute("data-key") || extractBvidFromHref(podOrLink.href);
+          if (bv && chargingBvids.has(bv)) {
+            e.preventDefault();
+            e.stopPropagation();
+            markHiddenCard(getOuterCard(podOrLink), "data-bili-enhancer-charging-card");
+            showToast("已跳过充电专属视频");
+            return;
+          }
+        }
+      }
 
       const anchor = targetEl.closest("a[href], area[href]");
       if (!anchor) return;
@@ -755,7 +852,120 @@
   let lastAutoNextKey = "";
   let lastQualityKey = "";
   let lastSpeedKey = "";
+  let lastSkippedChargingKey = "";
+  let consecutiveSkipCount = 0;
+  let lastSkipAt = 0;
+  let toastTimer = null;
   let playerTimer = null;
+
+  function showToast(text) {
+    if (!document.body) return;
+    let el = document.getElementById("bili-enhancer-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "bili-enhancer-toast";
+      el.className = "bili-enhancer-toast";
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
+    el.style.opacity = "1";
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      if (el) el.style.opacity = "0";
+    }, 2400);
+  }
+
+  function handleChargingVideoDetected(watchKey) {
+    if (!config.enabled || !config.skipCharging || !isWatchPage()) return false;
+    if (lastSkippedChargingKey === watchKey) return true;
+
+    const now = Date.now();
+    if (now - lastSkipAt > 15000) {
+      consecutiveSkipCount = 0;
+    }
+    if (consecutiveSkipCount >= 8) {
+      lastSkippedChargingKey = watchKey;
+      showToast("连续多集均为充电专属，已停止自动跳过");
+      return true;
+    }
+
+    lastSkippedChargingKey = watchKey;
+    consecutiveSkipCount += 1;
+    lastSkipAt = now;
+
+    const curMatch = window.location.pathname.match(/BV[\w]+/);
+    const curBvid = curMatch ? curMatch[0] : "";
+    if (curBvid) {
+      chargingBvids.add(curBvid);
+      hideKnownChargingElements();
+    }
+
+    // 1. 优先在合集列表里找下一个非充电视频，一步跨过连续充电集
+    const podItems = Array.from(document.querySelectorAll(".video-pod__item"));
+    if (podItems.length > 0) {
+      let activeIdx = -1;
+      for (let i = 0; i < podItems.length; i++) {
+        const it = podItems[i];
+        const key = it.getAttribute("data-key") || "";
+        if (
+          it.classList.contains("active") ||
+          (curBvid && key === curBvid) ||
+          Boolean(it.querySelector(".simple-base-item.active"))
+        ) {
+          activeIdx = i;
+          break;
+        }
+      }
+      if (activeIdx >= 0) {
+        for (let j = activeIdx + 1; j < podItems.length; j++) {
+          const nextItem = podItems[j];
+          const nextKey = nextItem.getAttribute("data-key") || "";
+          if (
+            nextItem.getAttribute("data-bili-enhancer-charging-card") === "1" ||
+            (nextKey && chargingBvids.has(nextKey))
+          ) {
+            continue;
+          }
+          const clickTarget = nextItem.querySelector(".simple-base-item") || nextItem;
+          clickTarget.click();
+          showToast("已自动跳过充电专属视频");
+          return true;
+        }
+      }
+    }
+
+    // 2. 兜底点击播放器“下一集”按钮
+    const nextBtn = document.querySelector(".bpx-player-ctrl-next");
+    if (nextBtn && nextBtn.offsetParent !== null) {
+      nextBtn.click();
+      showToast("已自动跳过充电专属视频");
+      return true;
+    }
+
+    // 3. 独立单视频误入（无下一集）：暂停试看并自动返回上一页
+    const video = document.querySelector(".bpx-player-video-wrap video");
+    if (video) {
+      video.pause();
+    }
+    if (window.history.length > 1 && document.referrer.includes("bilibili.com")) {
+      showToast("检测到充电专属视频，正在返回");
+      setTimeout(function () {
+        window.history.back();
+      }, 280);
+    } else {
+      showToast("当前为充电专属视频");
+    }
+    return true;
+  }
+
+  function trySkipChargingOverlay(watchKey) {
+    if (!config.skipCharging) return false;
+    const tip = document.querySelector(".bpx-player-progress-preview-charging-tip.show");
+    if (tip) {
+      return handleChargingVideoDetected(watchKey);
+    }
+    return false;
+  }
 
   function isWatchPage() {
     const p = window.location.pathname;
@@ -873,6 +1083,9 @@
     if (!config.enabled || !isWatchPage()) return true;
 
     const watchKey = getWatchKey();
+    if (trySkipChargingOverlay(watchKey)) {
+      return true;
+    }
     let playerDone = config.playerMode === "none" || lastPlayerKey === watchKey;
     let autoNextDone = !config.disableAutoNext || lastAutoNextKey === watchKey;
     const qualityDone = tryApplyAutoQuality(watchKey);
@@ -940,7 +1153,8 @@
       config.playerMode === "none" &&
       !config.disableAutoNext &&
       !config.autoQuality &&
-      !config.rememberSpeed
+      !config.rememberSpeed &&
+      !config.skipCharging
     ) {
       return;
     }
@@ -1084,6 +1298,29 @@
       });
     }
   });
+
+  window.addEventListener("__bili_enhancer_charging_bvids__", function (e) {
+    if (!e.detail) return;
+    try {
+      const arr = JSON.parse(e.detail);
+      if (Array.isArray(arr)) {
+        for (let i = 0; i < arr.length; i++) {
+          chargingBvids.add(arr[i]);
+        }
+        hideKnownChargingElements();
+      }
+    } catch (_) {}
+  });
+
+  window.addEventListener("__bili_enhancer_charging_current__", function (e) {
+    if (!config.enabled || !config.skipCharging || !isWatchPage()) return;
+    const bv = e.detail;
+    if (bv && window.location.pathname.includes(bv)) {
+      handleChargingVideoDetected(getWatchKey());
+    }
+  });
+
+  window.dispatchEvent(new CustomEvent("__bili_enhancer_charging_ready__"));
 
   applyRootFlags();
   syncToMain();

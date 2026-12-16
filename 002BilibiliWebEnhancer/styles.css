@@ -74,6 +74,28 @@ html[data-bili-enhancer-cheese="1"] .col_4:has(a[href*="/cheese/"]) {
   display: none !important;
 }
 
+/* ---------- 跳过充电专属视频（由 html[data-bili-enhancer-skip-charging="1"] 控制） ---------- */
+html[data-bili-enhancer-skip-charging="1"] [data-bili-enhancer-charging-card="1"] {
+  display: none !important;
+}
+
+.bili-enhancer-toast {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 999999;
+  background: rgba(24, 25, 28, 0.88);
+  color: #ffffff;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1.4;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
 /* ---------- 精简顶栏冗余大集成入口（由 html[data-bili-enhancer-header="1"] 控制，保留首页/个人主页/动态/收藏/历史/消息） ---------- */
 html[data-bili-enhancer-header="1"] [data-bili-enhancer-header-item="1"],
 html[data-bili-enhancer-header="1"] .bili-header .left-entry__item:not(.home-page-entry):not(.home-page-panel-entry):has(> a[href*="game.bilibili.com"]),

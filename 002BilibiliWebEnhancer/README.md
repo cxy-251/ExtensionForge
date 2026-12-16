@@ -42,6 +42,7 @@
 #### 3. 广告与卖课内容净化（默认开启）
 - **商业广告净化（`removeAds`）**：隐藏首页信息流广告卡、搜索页推广卡、播放页右侧/弹幕栏广告、动态广告、`adblock-tips` 提示条及 `cm.bilibili.com` / `game.bilibili.com` / `mall.bilibili.com` 等推广。
 - **全站屏蔽「课堂 / 卖课」（`blockCheese`）**：从首页推荐流、搜索结果（`search.bilibili.com`）与视频页侧栏推荐中移除 `/cheese/` 及「课堂 / 付费课程」卡片。
+- **跳过充电专属视频（`skipCharging`）**：在列表与合集中识别「充电专属」角标及接口返回的 `is_upower_exclusive` / `is_upower_preview` 标记并隐藏对应条目；若在播放页/连播中遇到 `.bpx-player-progress-preview-charging-tip.show` 或 `playurl` 充电试看信号，自动跳到下一个非充电视频（无下一集时自动返回，并防连续死循环）。
 - **隐藏首页频道推广卡（`hideFloorCards`）**：仅在首页推荐流隐藏穿插的番剧、电视剧、电影、纪录片、综艺、直播等入口卡（不影响主动访问对应频道或搜索）。
 - **净化搜索框（`cleanSearchBox`）**：隐藏热搜榜单并把推广占位词替换为「搜索视频...」，保留你自己的搜索历史。
 
