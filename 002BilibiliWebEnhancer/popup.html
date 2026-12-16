@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B站网页端增强助手</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <img src="icons/icon48.png" alt="Logo" class="logo" />
+        <div>
+          <h1 class="title">B站网页端增强助手</h1>
+          <p class="subtitle">拒绝满屏新标签 · 干净看视频</p>
+        </div>
+      </div>
+      <label class="switch" title="总开关">
+        <input type="checkbox" id="enabled" />
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <section class="stats-bar" id="statsBar">
+      <div class="stat-item">
+        <span class="stat-label">本页已防新开标签</span>
+        <span class="stat-value" id="statIntercepted">-</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-label">本页已净化广告</span>
+        <span class="stat-value" id="statAds">-</span>
+      </div>
+    </section>
+
+    <main class="controls" id="controlsContainer">
+      <section class="group">
+        <div class="group-title">核心：标签页控制</div>
+
+        <div class="row">
+          <div class="row-text">
+            <div class="row-label">当前标签页打开链接</div>
+            <div class="row-desc">移除 target="_blank" 并拦截 window.open</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="sameTab" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row sub-row" id="scopeRow">
+          <div class="row-text">
+            <div class="row-label">作用范围</div>
+            <div class="row-desc">登录、支付弹窗与 Ctrl/中键点击始终豁免</div>
+          </div>
+          <select id="sameTabScope" class="select">
+            <option value="bilibili">仅 B 站站内</option>
+            <option value="all">含外链</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="group">
+        <div class="group-title">额外：页面净化与适配</div>
+
+        <div class="row">
+          <div class="row-text">
+            <div class="row-label">去除广告与商业推广</div>
+            <div class="row-desc">隐藏信息流广告、播放页推广与动态推广</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="removeAds" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div class="row-text">
+            <div class="row-label">全站屏蔽「课堂 / 卖课」内容</div>
+            <div class="row-desc">从首页推荐、搜索结果与侧栏推荐中彻底移除</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="blockCheese" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div class="row-text">
+            <div class="row-label">隐藏首页番剧/剧集/直播入口</div>
+            <div class="row-desc">移除推荐流穿插的番剧、电视剧、直播等推广卡</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="hideFloorCards" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div class="row-text">
+            <div class="row-label">精简顶栏冗余大集成入口</div>
+            <div class="row-desc">隐藏游戏、会员购、漫画、赛事、下载、大会员、创作/投稿</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="cleanHeader" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div class="row-text">
+            <div class="row-label">极简首页布局（去分类与广告轮播）</div>
+            <div class="row-desc">移除顶部横幅、视频分类栏、首屏轮播与番剧/直播入口</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="minimalHomepage" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div class="row-text">
+            <div class="row-label">净化搜索热搜词与热搜榜</div>
+            <div class="row-desc">去除搜索框推广词与热搜榜单，保留搜索历史</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="cleanSearchBox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div class="row-text">
+            <div class="row-label">窄屏自适应（消除横向滚动条）</div>
+            <div class="row-desc">适配 Steam Deck 等小屏/窄窗口自动缩放排版</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="responsiveLayout" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div class="row-text">
+            <div class="row-label">隐藏页脚与多余悬浮挂件</div>
+            <div class="row-desc">隐藏底部页脚链接与右下角活动浮窗（保留回到顶部）</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="hideFooterAndWidgets" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div class="row-text">
+            <div class="row-label">隐藏客户端与催登录条</div>
+            <div class="row-desc">移除下载提示与底栏催促登录浮条</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="hidePrompts" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div class="row-text">
+            <div class="row-label">清理 URL 追踪参数</div>
+            <div class="row-desc">自动移除 spm_id_from、vd_source 等</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="cleanUrl" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="group">
+        <div class="group-title">额外：播放器辅助</div>
+
+        <div class="row">
+          <div class="row-text">
+            <div class="row-label">进入视频自动画面模式</div>
+            <div class="row-desc">仅在首次进入视频时触发一次</div>
+          </div>
+          <select id="playerMode" class="select">
+            <option value="none">保持默认</option>
+            <option value="wide">自动宽屏</option>
+            <option value="webfull">网页全屏</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <div class="row-text">
+            <div class="row-label">关闭自动连播</div>
+            <div class="row-desc">进入视频页自动关闭右侧自动连播开关</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="disableAutoNext" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div class="row-text">
+            <div class="row-label">屏蔽播放器贴片与片尾遮罩</div>
+            <div class="row-desc">隐藏播放中投票/三连弹窗与片尾推荐遮罩</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="hidePlayerOverlays" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div class="row-text">
+            <div class="row-label">自动锁定最高可用画质</div>
+            <div class="row-desc">自动切至当前可用的最高非大会员画质</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="autoQuality" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div class="row-text">
+            <div class="row-label">记忆播放倍速</div>
+            <div class="row-desc">记住手动选过的倍速，打开新视频自动应用</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="rememberSpeed" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span class="status-hint" id="statusHint">配置即时保存并生效</span>
+      <button type="button" class="reset-btn" id="resetBtn">恢复默认</button>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

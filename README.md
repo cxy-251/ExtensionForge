@@ -37,10 +37,11 @@ ExtensionForge/
 | 序号 | 目录 | 名称 | 作用 |
 |---|---|---|---|
 | 001 | `001YouTubeWatchEnhancer` | YouTube 观看增强助手 | YouTube 播放器网页全屏、单视频循环、频道视频页一键合成播放列表 |
+| 002 | `002BilibiliWebEnhancer` | B站网页端增强助手 | B站强制当前标签页打开视频，首页极简布局与窄屏自适应，附带广告/卖课净化与播放器辅助 |
 | 005 | `005ShortVideoCreatorArchiver` | 短视频创作者作品归档助手 | 快手 / 抖音 / TikTok / 小红书：在创作者主页自动采集作品，一键入队批量下载 |
 
-002（快手）、003（抖音）、004（TikTok）三个单平台归档助手已合并进 005，旧代码见 git 历史
-（`git log -- 003DouyinCreatorArchiver/`）。序号不复用。
+注：原 002（快手）、003（抖音）、004（TikTok）三个单平台归档助手已合并进 005，旧代码见 git 历史
+（`git log -- 003DouyinCreatorArchiver/`）。其中 002 空位已分配给 B 站网页端增强助手，003、004 仍不复用。
 
 ---
 

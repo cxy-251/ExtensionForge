@@ -1,0 +1,443 @@
+/* ---------- 广告与推广净化（由 html[data-bili-enhancer-ads="1"] 控制） ---------- */
+html[data-bili-enhancer-ads="1"] .ad-report,
+html[data-bili-enhancer-ads="1"] .adblock-tips,
+html[data-bili-enhancer-ads="1"] .ad-card,
+html[data-bili-enhancer-ads="1"] .ad-floor-exp,
+html[data-bili-enhancer-ads="1"] #slide_ad,
+html[data-bili-enhancer-ads="1"] .slide-ad-exp,
+html[data-bili-enhancer-ads="1"] .video-card-ad-small,
+html[data-bili-enhancer-ads="1"] .pop-live-small-mode,
+html[data-bili-enhancer-ads="1"] .bili-dyn-ads,
+html[data-bili-enhancer-ads="1"] .eva-extension-area,
+html[data-bili-enhancer-ads="1"] .activity-m-v1,
+html[data-bili-enhancer-ads="1"] .brand-ad-list,
+html[data-bili-enhancer-ads="1"] .activity-game-list,
+html[data-bili-enhancer-ads="1"] .activity-card,
+html[data-bili-enhancer-ads="1"] .ad-feedback-entry,
+html[data-bili-enhancer-ads="1"] [data-bili-enhancer-ad="1"],
+html[data-bili-enhancer-ads="1"] .feed-card:has(.bili-video-card__info--ad),
+html[data-bili-enhancer-ads="1"] .feed-card:has(.bili-video-card__info--ad-text),
+html[data-bili-enhancer-ads="1"] .feed-card:has(.bili-video-card__info--ad-img),
+html[data-bili-enhancer-ads="1"] .feed-card:has(.bili-video-card__info--creative-ad),
+html[data-bili-enhancer-ads="1"] .feed-card:has(.bili-video-card__stats--ad),
+html[data-bili-enhancer-ads="1"] .feed-card:has(a[href*="cm.bilibili.com"]),
+html[data-bili-enhancer-ads="1"] .feed-card:has(a[href*="ad.bilibili.com"]),
+html[data-bili-enhancer-ads="1"] .feed-card:has(.ad-report),
+html[data-bili-enhancer-ads="1"] .feed-card:has(.vcd),
+html[data-bili-enhancer-ads="1"] .bili-feed-card:has(.bili-video-card__info--ad),
+html[data-bili-enhancer-ads="1"] .bili-feed-card:has(.bili-video-card__stats--ad),
+html[data-bili-enhancer-ads="1"] .bili-feed-card:has(a[href*="cm.bilibili.com"]),
+html[data-bili-enhancer-ads="1"] .bili-video-card:has(.bili-video-card__info--ad),
+html[data-bili-enhancer-ads="1"] .bili-video-card:has(.bili-video-card__info--ad-text),
+html[data-bili-enhancer-ads="1"] .bili-video-card:has(.bili-video-card__info--ad-img),
+html[data-bili-enhancer-ads="1"] .bili-video-card:has(.bili-video-card__info--creative-ad),
+html[data-bili-enhancer-ads="1"] .bili-video-card:has(.bili-video-card__stats--ad),
+html[data-bili-enhancer-ads="1"] .bili-video-card:has(a[href*="cm.bilibili.com"]),
+html[data-bili-enhancer-ads="1"] .bili-video-card:has(a[href*="ad.bilibili.com"]),
+html[data-bili-enhancer-ads="1"] .bili-video-card:has(.vcd),
+html[data-bili-enhancer-ads="1"] .col_3:has(.bili-video-card__stats--ad),
+html[data-bili-enhancer-ads="1"] .col_3:has(.bili-video-card__info--ad),
+html[data-bili-enhancer-ads="1"] .col_3:has(a[href*="cm.bilibili.com"]),
+html[data-bili-enhancer-ads="1"] .bili-dyn-list__item:has(a[href*="cm.bilibili.com"]),
+html[data-bili-enhancer-ads="1"] .bili-dyn-list__item:has(.bili-dyn-ads) {
+  display: none !important;
+}
+
+/* ---------- 首页番剧 / 电视剧 / 直播等频道推广卡片（由 html[data-bili-enhancer-floors="1"] 控制） ---------- */
+html[data-bili-enhancer-floors="1"] .floor-single-card,
+html[data-bili-enhancer-floors="1"] .bili-live-card,
+html[data-bili-enhancer-floors="1"] [data-bili-enhancer-floor="1"],
+html[data-bili-enhancer-floors="1"] .feed-card:has(.floor-single-card),
+html[data-bili-enhancer-floors="1"] .feed-card:has(.bili-live-card),
+html[data-bili-enhancer-floors="1"] .bili-feed-card:has(.floor-single-card),
+html[data-bili-enhancer-floors="1"] .bili-feed-card:has(.bili-live-card) {
+  display: none !important;
+}
+
+/* ---------- 全站屏蔽「课堂 / 卖课」内容（由 html[data-bili-enhancer-cheese="1"] 控制） ---------- */
+html[data-bili-enhancer-cheese="1"] [data-bili-enhancer-cheese-card="1"],
+html[data-bili-enhancer-cheese="1"] .cheese-card,
+html[data-bili-enhancer-cheese="1"] .search-page-cheese,
+html[data-bili-enhancer-cheese="1"] .feed-card:has(.bili-video-card__info--cheese),
+html[data-bili-enhancer-cheese="1"] .feed-card:has(a[href*="/cheese/"]),
+html[data-bili-enhancer-cheese="1"] .bili-feed-card:has(.bili-video-card__info--cheese),
+html[data-bili-enhancer-cheese="1"] .bili-feed-card:has(a[href*="/cheese/"]),
+html[data-bili-enhancer-cheese="1"] .bili-video-card:has(.bili-video-card__info--cheese),
+html[data-bili-enhancer-cheese="1"] .bili-video-card:has(a[href*="/cheese/"]),
+html[data-bili-enhancer-cheese="1"] .video-page-card-small:has(a[href*="/cheese/"]),
+html[data-bili-enhancer-cheese="1"] .video-list-item:has(.bili-video-card__info--cheese),
+html[data-bili-enhancer-cheese="1"] .video-list-item:has(a[href*="/cheese/"]),
+html[data-bili-enhancer-cheese="1"] .col_3:has(.bili-video-card__info--cheese),
+html[data-bili-enhancer-cheese="1"] .col_3:has(a[href*="/cheese/"]),
+html[data-bili-enhancer-cheese="1"] .col_4:has(.bili-video-card__info--cheese),
+html[data-bili-enhancer-cheese="1"] .col_4:has(a[href*="/cheese/"]) {
+  display: none !important;
+}
+
+/* ---------- 精简顶栏冗余大集成入口（由 html[data-bili-enhancer-header="1"] 控制，保留首页/个人主页/动态/收藏/历史/消息） ---------- */
+html[data-bili-enhancer-header="1"] [data-bili-enhancer-header-item="1"],
+html[data-bili-enhancer-header="1"] .bili-header .left-entry__item:not(.home-page-entry):not(.home-page-panel-entry):has(> a[href*="game.bilibili.com"]),
+html[data-bili-enhancer-header="1"] .bili-header .left-entry__item:not(.home-page-entry):not(.home-page-panel-entry):has(> a[href*="show.bilibili.com"]),
+html[data-bili-enhancer-header="1"] .bili-header .left-entry__item:not(.home-page-entry):not(.home-page-panel-entry):has(> a[href*="mall.bilibili.com"]),
+html[data-bili-enhancer-header="1"] .bili-header .left-entry__item:not(.home-page-entry):not(.home-page-panel-entry):has(> a[href*="manga.bilibili.com"]),
+html[data-bili-enhancer-header="1"] .bili-header .left-entry__item:not(.home-page-entry):not(.home-page-panel-entry):has(> a[href*="app.bilibili.com"]),
+html[data-bili-enhancer-header="1"] .bili-header .left-entry__item:not(.home-page-entry):not(.home-page-panel-entry):has(> a[href*="/match"]),
+html[data-bili-enhancer-header="1"] .bili-header .left-entry__item:not(.home-page-entry):not(.home-page-panel-entry):has(> a[href*="/cheese"]),
+html[data-bili-enhancer-header="1"] .bili-header .game-download-notify-entry-wrap,
+html[data-bili-enhancer-header="1"] .bili-header .left-entry > li:has(> a[href*="game.bilibili.com"]),
+html[data-bili-enhancer-header="1"] .bili-header .left-entry > li:has(> a[href*="show.bilibili.com"]),
+html[data-bili-enhancer-header="1"] .bili-header .left-entry > li:has(> a[href*="mall.bilibili.com"]),
+html[data-bili-enhancer-header="1"] .bili-header .left-entry > li:has(> a[href*="manga.bilibili.com"]),
+html[data-bili-enhancer-header="1"] .bili-header .left-entry > li:has(> a[href*="app.bilibili.com"]),
+html[data-bili-enhancer-header="1"] .bili-header .left-entry > li:has(> a[href*="/match"]),
+html[data-bili-enhancer-header="1"] .bili-header .left-entry > li:has(> a[href*="/cheese"]),
+html[data-bili-enhancer-header="1"] .bili-header .right-entry .vip-wrap,
+html[data-bili-enhancer-header="1"] .bili-header .right-entry .right-entry-item--vip,
+html[data-bili-enhancer-header="1"] .bili-header .right-entry .download-entry,
+html[data-bili-enhancer-header="1"] .bili-header .right-entry .right-upload-entry,
+html[data-bili-enhancer-header="1"] .bili-header .right-entry .header-upload-entry,
+html[data-bili-enhancer-header="1"] .bili-header .right-entry__item:has(> a[href*="member.bilibili.com"]),
+html[data-bili-enhancer-header="1"] .bili-header .right-entry__item:has(> .right-entry__item-trigger[href*="big.bilibili.com"]),
+html[data-bili-enhancer-header="1"] .bili-header .right-entry__item:has(> .right-entry__item-trigger[href*="account.bilibili.com/account/big"]),
+html[data-bili-enhancer-header="1"] .bili-header__channel a[href*="game.bilibili.com"],
+html[data-bili-enhancer-header="1"] .bili-header__channel a[href*="mall.bilibili.com"],
+html[data-bili-enhancer-header="1"] .bili-header__channel a[href*="show.bilibili.com"],
+html[data-bili-enhancer-header="1"] .bili-header__channel a[href*="manga.bilibili.com"],
+html[data-bili-enhancer-header="1"] .bili-header__channel a[href*="/cheese"] {
+  display: none !important;
+}
+
+/* ---------- 极简首页布局（去顶部大横幅、去视频分类栏含滚动吸顶栏、去首屏广告轮播，由 html[data-bili-enhancer-minimal="1"] 控制） ---------- */
+html[data-bili-enhancer-minimal="1"] .bili-header__banner,
+html[data-bili-enhancer-minimal="1"] .bili-header__channel,
+html[data-bili-enhancer-minimal="1"] .header-channel,
+html[data-bili-enhancer-minimal="1"] .header-channel-fixed,
+html[data-bili-enhancer-minimal="1"] .fixed-channel-shim,
+html[data-bili-enhancer-minimal="1"] .recommended-swipe,
+html[data-bili-enhancer-minimal="1"] .bili-header .left-entry__item:not(.home-page-entry):not(.home-page-panel-entry):has(> a[href*="/anime"]),
+html[data-bili-enhancer-minimal="1"] .bili-header .left-entry__item:not(.home-page-entry):not(.home-page-panel-entry):has(> a[href*="live.bilibili.com"]),
+html[data-bili-enhancer-minimal="1"] [data-bili-enhancer-minimal-item="1"] {
+  display: none !important;
+}
+
+html[data-bili-enhancer-minimal="1"] .bili-header {
+  min-height: 64px !important;
+  height: auto !important;
+  background: transparent !important;
+}
+
+html[data-bili-enhancer-minimal="1"] .bili-header .bili-header__bar {
+  position: sticky !important;
+  top: 0 !important;
+  background: var(--bg1, #ffffff) !important;
+  color: var(--text1, #18191c) !important;
+  border-bottom: 1px solid var(--line_regular, #e3e5e7) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05) !important;
+}
+
+html[data-bili-enhancer-minimal="1"] .bili-header .bili-header__bar .left-entry__item-trigger,
+html[data-bili-enhancer-minimal="1"] .bili-header .bili-header__bar .right-entry__item-trigger,
+html[data-bili-enhancer-minimal="1"] .bili-header .bili-header__bar .trigger-text,
+html[data-bili-enhancer-minimal="1"] .bili-header .bili-header__bar .trigger-icon,
+html[data-bili-enhancer-minimal="1"] .bili-header .bili-header__bar .left-entry__title,
+html[data-bili-enhancer-minimal="1"] .bili-header .bili-header__bar .entry-title,
+html[data-bili-enhancer-minimal="1"] .bili-header .bili-header__bar .right-entry-text,
+html[data-bili-enhancer-minimal="1"] .bili-header .bili-header__bar .right-entry__outside,
+html[data-bili-enhancer-minimal="1"] .bili-header .bili-header__bar .mini-header__title,
+html[data-bili-enhancer-minimal="1"] .bili-header .bili-header__bar .left-entry svg,
+html[data-bili-enhancer-minimal="1"] .bili-header .bili-header__bar .right-entry svg {
+  color: var(--text1, #18191c) !important;
+}
+
+html[data-bili-enhancer-minimal="1"] .bili-header .bili-header__bar .home-page-entry .trigger-icon,
+html[data-bili-enhancer-minimal="1"] .bili-header .bili-header__bar .home-page-panel-entry .trigger-icon,
+html[data-bili-enhancer-minimal="1"] .bili-header .bili-header__bar .mini-header__logo svg {
+  color: #00aeec !important;
+}
+
+html[data-bili-enhancer-minimal="1"] .bili-header .nav-searchform,
+html[data-bili-enhancer-minimal="1"] .bili-header #nav-searchform {
+  background-color: var(--graph_bg_regular, #f1f2f3) !important;
+  border: 1px solid var(--line_regular, #e3e5e7) !important;
+}
+
+html[data-bili-enhancer-minimal="1"] .bili-feed4 .bili-feed4-layout {
+  padding-top: 18px !important;
+}
+
+/* 隐藏首屏轮播后统一网格行间距，避免 nth-of-type 留白不均 */
+html[data-bili-enhancer-minimal="1"] .recommended-container_floor-aside .container > * {
+  margin-top: 0 !important;
+}
+
+/* ---------- 净化搜索热搜榜（保留搜索历史，由 html[data-bili-enhancer-search="1"] 控制） ---------- */
+html[data-bili-enhancer-search="1"] .search-panel .trending,
+html[data-bili-enhancer-search="1"] .search-panel .trending-double,
+html[data-bili-enhancer-search="1"] .bili-header .trending {
+  display: none !important;
+}
+
+/* ---------- 隐藏页脚与多余悬浮挂件（保留回到顶部，由 html[data-bili-enhancer-clean-chrome="1"] 控制） ---------- */
+html[data-bili-enhancer-clean-chrome="1"] .bili-footer,
+html[data-bili-enhancer-clean-chrome="1"] .international-footer,
+html[data-bili-enhancer-clean-chrome="1"] .footer-wrap,
+html[data-bili-enhancer-clean-chrome="1"] #bili-footer,
+html[data-bili-enhancer-clean-chrome="1"] .palette-button-adcard,
+html[data-bili-enhancer-clean-chrome="1"] .palette-button-wrap .storage-box,
+html[data-bili-enhancer-clean-chrome="1"] .feed-roll-btn .feed-roll-unlogin-guide {
+  display: none !important;
+}
+
+/* ---------- 屏蔽播放器内打扰贴片与片尾遮罩（由 html[data-bili-enhancer-overlays="1"] 控制） ---------- */
+html[data-bili-enhancer-overlays="1"] .bpx-player-cmd-dm-wrap,
+html[data-bili-enhancer-overlays="1"] .bpx-player-ending-panel,
+html[data-bili-enhancer-overlays="1"] .bpx-player-ending-related,
+html[data-bili-enhancer-overlays="1"] .bpx-player-pause-ad,
+html[data-bili-enhancer-overlays="1"] .bpx-player-ad-wrap {
+  display: none !important;
+}
+
+/* ---------- 下载提示与推广浮窗净化（由 html[data-bili-enhancer-prompts="1"] 控制） ---------- */
+html[data-bili-enhancer-prompts="1"] .desktop-download-tip,
+html[data-bili-enhancer-prompts="1"] .download-client-trigger,
+html[data-bili-enhancer-prompts="1"] .login-tip,
+html[data-bili-enhancer-prompts="1"] .vip-login-tip,
+html[data-bili-enhancer-prompts="1"] .unlogin-popover,
+html[data-bili-enhancer-prompts="1"] .bili-mini-login-banner,
+html[data-bili-enhancer-prompts="1"] .vip-guide-card {
+  display: none !important;
+}
+
+/* ---------- 窄屏自适应布局（由 html[data-bili-enhancer-responsive="1"] 控制，消除 Steam Deck 等小屏横向滚动条） ---------- */
+html[data-bili-enhancer-responsive="1"],
+html[data-bili-enhancer-responsive="1"] body {
+  min-width: 0 !important;
+  max-width: 100vw !important;
+  overflow-x: clip !important;
+}
+
+html[data-bili-enhancer-responsive="1"] #app,
+html[data-bili-enhancer-responsive="1"] .bili-feed4,
+html[data-bili-enhancer-responsive="1"] .bili-feed4 .bili-feed4-layout,
+html[data-bili-enhancer-responsive="1"] .bili-layout,
+html[data-bili-enhancer-responsive="1"] .bili-header,
+html[data-bili-enhancer-responsive="1"] .bili-header__bar,
+html[data-bili-enhancer-responsive="1"] .bili-header__channel,
+html[data-bili-enhancer-responsive="1"] .header-channel,
+html[data-bili-enhancer-responsive="1"] .bili-header__banner,
+html[data-bili-enhancer-responsive="1"] .search-layout,
+html[data-bili-enhancer-responsive="1"] .search-header,
+html[data-bili-enhancer-responsive="1"] .search-page-wrapper,
+html[data-bili-enhancer-responsive="1"] .bili-dyn-home--member,
+html[data-bili-enhancer-responsive="1"] .video-container-v1,
+html[data-bili-enhancer-responsive="1"] #app .s-space,
+html[data-bili-enhancer-responsive="1"] .s-space .wrapper,
+html[data-bili-enhancer-responsive="1"] .h .wrapper {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+@media (max-width: 1380px) {
+  html[data-bili-enhancer-responsive="1"],
+  html[data-bili-enhancer-responsive="1"] body,
+  html[data-bili-enhancer-responsive="1"] .bili-header,
+  html[data-bili-enhancer-responsive="1"] .bili-feed4,
+  html[data-bili-enhancer-responsive="1"] .bili-feed4-layout {
+    --min-width: 0px !important;
+    --layout-padding: 16px !important;
+  }
+
+  /* 顶部导航栏 */
+  html[data-bili-enhancer-responsive="1"] .bili-header__bar {
+    padding: 0 16px !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+  }
+
+  /* 换一换按钮：防止 left: 100% 溢出屏幕右侧 */
+  html[data-bili-enhancer-responsive="1"] .feed-roll-btn {
+    position: fixed !important;
+    left: auto !important;
+    top: auto !important;
+    right: 16px !important;
+    bottom: 92px !important;
+    transform: none !important;
+    z-index: 990 !important;
+  }
+
+  html[data-bili-enhancer-responsive="1"] .bili-header .left-entry,
+  html[data-bili-enhancer-responsive="1"] .bili-header .right-entry {
+    min-width: 0 !important;
+    flex-shrink: 1 !important;
+  }
+
+  html[data-bili-enhancer-responsive="1"] .bili-header .center-search-container {
+    flex: 1 1 180px !important;
+    min-width: 140px !important;
+    max-width: 420px !important;
+    margin: 0 12px !important;
+  }
+
+  html[data-bili-enhancer-responsive="1"] .bili-header__channel {
+    padding: 0 16px !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+  }
+
+  html[data-bili-enhancer-responsive="1"] .bili-header__channel .channel-items__left,
+  html[data-bili-enhancer-responsive="1"] .bili-header__channel .channel-items__right {
+    min-width: 0 !important;
+  }
+
+  /* 首页主体与推荐网格 */
+  html[data-bili-enhancer-responsive="1"] .bili-feed4 .bili-feed4-layout,
+  html[data-bili-enhancer-responsive="1"] .bili-layout {
+    width: 100% !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    box-sizing: border-box !important;
+  }
+
+  html[data-bili-enhancer-responsive="1"] .feed2 .container,
+  html[data-bili-enhancer-responsive="1"] .recommended-container_floor-aside .container {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-gap: 16px !important;
+  }
+
+  html[data-bili-enhancer-responsive="1"] .feed-card,
+  html[data-bili-enhancer-responsive="1"] .bili-feed-card,
+  html[data-bili-enhancer-responsive="1"] .bili-video-card,
+  html[data-bili-enhancer-responsive="1"] .recommended-swipe {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  /* 视频播放页：防止播放器 + 右侧栏超过 1280px 导致横向滚动 */
+  html[data-bili-enhancer-responsive="1"] .video-container-v1 {
+    width: 100% !important;
+    padding: 0 16px !important;
+    box-sizing: border-box !important;
+    gap: 20px !important;
+  }
+
+  html[data-bili-enhancer-responsive="1"] .video-container-v1 .left-container {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    width: auto !important;
+  }
+
+  html[data-bili-enhancer-responsive="1"] .video-container-v1 .right-container {
+    flex: 0 0 320px !important;
+    width: 320px !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+  }
+
+  html[data-bili-enhancer-responsive="1"] #bilibili-player,
+  html[data-bili-enhancer-responsive="1"] .player-wrap,
+  html[data-bili-enhancer-responsive="1"] .bpx-player-container {
+    max-width: 100% !important;
+  }
+
+  /* 搜索页 */
+  html[data-bili-enhancer-responsive="1"] .search-layout,
+  html[data-bili-enhancer-responsive="1"] .search-page-wrapper {
+    width: 100% !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    box-sizing: border-box !important;
+  }
+
+  html[data-bili-enhancer-responsive="1"] .search-layout .video-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+
+  /* 动态页 */
+  html[data-bili-enhancer-responsive="1"] .bili-dyn-home--member {
+    width: 100% !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    box-sizing: border-box !important;
+  }
+
+  html[data-bili-enhancer-responsive="1"] .bili-dyn-home--member main {
+    min-width: 0 !important;
+    flex: 1 1 0 !important;
+    width: auto !important;
+  }
+
+  /* 个人空间 */
+  html[data-bili-enhancer-responsive="1"] .s-space .wrapper,
+  html[data-bili-enhancer-responsive="1"] .h .wrapper {
+    width: 100% !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    box-sizing: border-box !important;
+  }
+
+  html[data-bili-enhancer-responsive="1"] .s-space .col-1 {
+    min-width: 0 !important;
+    width: calc(100% - 310px) !important;
+  }
+
+  html[data-bili-enhancer-responsive="1"] .s-space .col-2 {
+    width: 290px !important;
+  }
+}
+
+@media (max-width: 1120px) {
+  html[data-bili-enhancer-responsive="1"] .bili-header__channel {
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+  }
+
+  html[data-bili-enhancer-responsive="1"] .bili-header__channel::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  html[data-bili-enhancer-responsive="1"] .feed2 .container,
+  html[data-bili-enhancer-responsive="1"] .recommended-container_floor-aside .container,
+  html[data-bili-enhancer-responsive="1"] .search-layout .video-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-gap: 14px !important;
+  }
+
+  html[data-bili-enhancer-responsive="1"] .bili-dyn-home--member aside.right {
+    display: none !important;
+  }
+}
+
+@media (max-width: 960px) {
+  html[data-bili-enhancer-responsive="1"] .video-container-v1 {
+    flex-direction: column !important;
+  }
+
+  html[data-bili-enhancer-responsive="1"] .video-container-v1 .right-container {
+    flex: none !important;
+    width: 100% !important;
+  }
+
+  html[data-bili-enhancer-responsive="1"] .s-space .col-1,
+  html[data-bili-enhancer-responsive="1"] .s-space .col-2 {
+    float: none !important;
+    width: 100% !important;
+  }
+
+  html[data-bili-enhancer-responsive="1"] .bili-dyn-home--member aside.left {
+    display: none !important;
+  }
+}
+
+@media (max-width: 720px) {
+  html[data-bili-enhancer-responsive="1"] .feed2 .container,
+  html[data-bili-enhancer-responsive="1"] .recommended-container_floor-aside .container,
+  html[data-bili-enhancer-responsive="1"] .search-layout .video-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-gap: 12px !important;
+  }
+
+  html[data-bili-enhancer-responsive="1"] .recommended-swipe {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+  }
+}

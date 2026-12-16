@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "B站网页端增强助手",
+  "version": "1.0.0",
+  "description": "让 Bilibili 网页端链接默认在当前标签页打开，告别满屏新标签页；附带广告净化、追踪参数清理与播放器增强。",
+  "permissions": [
+    "storage"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "B站网页端增强助手",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.bilibili.com/*"
+      ],
+      "js": [
+        "content_main.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "*://*.bilibili.com/*"
+      ],
+      "css": [
+        "styles.css"
+      ],
+      "js": [
+        "content_isolated.js"
+      ],
+      "run_at": "document_start",
+      "world": "ISOLATED"
+    }
+  ]
+}
