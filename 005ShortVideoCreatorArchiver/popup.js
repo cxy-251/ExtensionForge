@@ -18,14 +18,36 @@ function ensureRows() {
     const nums = document.createElement("span"); nums.className = "nums";
     const pause = document.createElement("button"); pause.className = "sbtn"; pause.dataset.act = "pause";
     const clear = document.createElement("button"); clear.className = "sbtn"; clear.dataset.act = "clear";
-    clear.textContent = "清空"; clear.title = `清空${LABELS[p]}还在排队的（正在下的不受影响）`;
+    clear.textContent = "清空"; clear.title = `连点两次清空${LABELS[p]}还在排队的（正在下的不受影响）`;
     row.append(name, chip, nums, pause, clear);
     box.appendChild(row);
   }
 }
 
+const armedTimers = new WeakMap();
+function isArmed(btn) {
+  return btn.dataset.armed === "1";
+}
+function disarm(btn, idleText) {
+  clearTimeout(armedTimers.get(btn));
+  armedTimers.delete(btn);
+  delete btn.dataset.armed;
+  btn.classList.remove("warn");
+  if (idleText !== undefined) btn.textContent = idleText;
+}
+function arm(btn, confirmText, idleText) {
+  clearTimeout(armedTimers.get(btn));
+  btn.dataset.armed = "1";
+  btn.classList.add("warn");
+  btn.textContent = confirmText;
+  armedTimers.set(btn, setTimeout(() => disarm(btn, idleText), 3500));
+}
+
 function render(st) {
   ensureRows();
+  if (st && typeof st.quietDownload === "boolean") {
+    $("chkQuiet").checked = st.quietDownload;
+  }
   const by = (st && st.byPlatform) || {};
   const pausedBy = (st && st.pausedBy) || {};
   for (const row of $("plats").children) {
@@ -50,7 +72,9 @@ function render(st) {
     pause.textContent = paused ? "继续" : "暂停";
     pause.title = paused ? `继续${LABELS[p]}出队` : `暂停${LABELS[p]}出队（正在下的照常下完）`;
     pause.classList.toggle("on", paused);
-    row.querySelector('[data-act="clear"]').disabled = !v.queued;
+    const clearBtn = row.querySelector('[data-act="clear"]');
+    clearBtn.disabled = !v.queued;
+    if (!v.queued && isArmed(clearBtn)) disarm(clearBtn, "清空");
   }
   last = st;
 }
@@ -65,8 +89,11 @@ $("plats").addEventListener("click", async (e) => {
     const paused = !!(last && last.pausedBy && last.pausedBy[p]);
     render(await chrome.runtime.sendMessage({ cmd: paused ? "resumeQueue" : "pauseQueue", platform: p }).catch(() => null));
   } else if (btn.dataset.act === "clear") {
-    const n = (last && last.byPlatform && last.byPlatform[p] && last.byPlatform[p].queued) || 0;
-    if (!confirm(`清空${LABELS[p]}还在排队的 ${n} 个任务？正在下载的不受影响。`)) return;
+    if (!isArmed(btn)) {
+      arm(btn, "确认清空", "清空");
+      return;
+    }
+    disarm(btn, "清空");
     render(await chrome.runtime.sendMessage({ cmd: "clearQueue", platform: p }).catch(() => null));
   }
 });
@@ -117,6 +144,10 @@ async function refresh() {
 
 $("btnImport").addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("import.html") }));
 
+$("chkQuiet").addEventListener("change", async (e) => {
+  render(await chrome.runtime.sendMessage({ cmd: "setQuiet", quiet: !!e.target.checked }).catch(() => null));
+});
+
 $("btnRetry").addEventListener("click", async () => {
   const r = await chrome.runtime.sendMessage({ cmd: "retryFailures" }).catch(() => null);
   $("btnRetry").textContent = r ? `🔁 已重新入队 ${r.added} 个文件` : "🔁 重试失败";
@@ -124,7 +155,12 @@ $("btnRetry").addEventListener("click", async () => {
   refresh();
 });
 $("btnFailClear").addEventListener("click", async () => {
-  if (!confirm("清空失败清单？只是不再显示，不会删除任何文件，也不影响以后重新采集下载。")) return;
+  const btn = $("btnFailClear");
+  if (!isArmed(btn)) {
+    arm(btn, "确认清空清单（不删文件）", "清空清单");
+    return;
+  }
+  disarm(btn, "清空清单");
   await chrome.runtime.sendMessage({ cmd: "clearFailures" }).catch(() => null);
   refresh();
 });

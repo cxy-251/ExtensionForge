@@ -66,16 +66,28 @@ const PLATFORMS = Object.freeze({
   }
 });
 
-// 每个平台各一条下载通道：抖音、TikTok、小红书……可以同时各下一个，互不排队；同一平台内按入队先后下
-const PER_PLATFORM = 1;
-const BETWEEN_MS = 1500;   // 每条起始间隔，pump() 里还会再加随机抖动
+// 每个平台最多同时 6 路并发下载，跑满本地带宽；不同平台互不阻塞
+const PER_PLATFORM = 6;
+const BETWEEN_MS = 40;     // 同一批并发发起时的微间隔（毫秒），避免同毫秒扎堆
 const MAX_TRIES = 2;
+const COOKIE_REFRESH_TTL_MS = 60_000;
 
 const LOG_TAG = "[短视频归档]";
 
 let queue = [];
 let pausedBy = {};              // 平台 -> true：这个平台暂停出队（正在下的照常下完）
+let quietDownload = true;       // 默认关闭 Chrome 下载气泡/底栏提示，避免全屏看视频时打扰
 const isPaused = (p) => !!pausedBy[p];
+
+function applyQuietUi(quiet) {
+  try {
+    if (chrome.downloads && typeof chrome.downloads.setUiOptions === "function") {
+      Promise.resolve(chrome.downloads.setUiOptions({ enabled: !quiet })).catch((err) => {
+        console.warn(LOG_TAG, "setUiOptions 失败", err);
+      });
+    }
+  } catch (_) {}
+}
 // 通道占用不单独记数（加减计数一旦漏一次，通道就永远被假占着），每次都从这两张表实际数：
 //   inflight   已经拿到 downloadId、登记在下的
 //   starting   已经出队、正在等 chrome.downloads.download 返回 downloadId 的
@@ -130,21 +142,28 @@ function refreshAllCookieRules() {
   return Promise.all(Object.keys(PLATFORMS).map(refreshCookieRule));
 }
 
-// 去重 + 3 秒超时保险：刷新万一卡住，不能把下载队列一起卡死在"排队中"
+// 去重 + 缓存节流 + 3 秒超时保险：避免每次 pump 都阻塞等 cookies.getAll
 let cookieRefreshInFlight = null;
-function refreshAllCookieRulesGuarded() {
+let lastCookieRefreshAt = 0;
+function refreshAllCookieRulesGuarded(force = false) {
+  const now = Date.now();
+  if (!force && now - lastCookieRefreshAt < COOKIE_REFRESH_TTL_MS) {
+    return Promise.resolve();
+  }
   if (!cookieRefreshInFlight) {
-    cookieRefreshInFlight = refreshAllCookieRules().finally(() => { cookieRefreshInFlight = null; });
+    cookieRefreshInFlight = refreshAllCookieRules()
+      .then(() => { lastCookieRefreshAt = Date.now(); })
+      .finally(() => { cookieRefreshInFlight = null; });
   }
   return Promise.race([cookieRefreshInFlight, new Promise((r) => setTimeout(r, 3000))]);
 }
 
 // 必须用 chrome.alarms，不能用 setInterval：service worker 闲置会被系统杀掉
-refreshAllCookieRules();
+refreshAllCookieRules().then(() => { lastCookieRefreshAt = Date.now(); });
 chrome.alarms.create("refreshCdnCookie", { periodInMinutes: 4 });
-chrome.alarms.create("watchdog", { periodInMinutes: 1 });
+chrome.alarms.create("watchdog", { periodInMinutes: 0.5 });
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === "refreshCdnCookie") refreshAllCookieRules();
+  if (alarm.name === "refreshCdnCookie") refreshAllCookieRulesGuarded(true);
   else if (alarm.name === "watchdog") watchdog().catch((e) => console.warn(LOG_TAG, "看门狗出错", e));
 });
 
@@ -227,8 +246,10 @@ async function loadQueue() {
     : Object.keys(await chrome.storage.local.get(null));
   const keys = allKeys.filter((k) => k.startsWith(QKEY)).sort();
   const got = keys.length ? await chrome.storage.local.get(keys) : {};
-  const { pausedBy: pb, paused: legacy } = await chrome.storage.local.get(["pausedBy", "paused"]);
+  const { pausedBy: pb, paused: legacy, quietDownload: qd } = await chrome.storage.local.get(["pausedBy", "paused", "quietDownload"]);
   pausedBy = Object.assign({}, pb);
+  quietDownload = qd === undefined ? true : !!qd;
+  applyQuietUi(quietDownload);
   // 旧版本只有一个全局 paused：当时暂停着的，升级后所有平台都保持暂停
   if (legacy !== undefined) {
     if (legacy && !pb) for (const k of Object.keys(PLATFORMS)) pausedBy[k] = true;
@@ -526,6 +547,7 @@ async function pump() {
         inflight.set(downloadId, item);
         item.dlId = downloadId;
         saveItem(item);
+        scheduleWatchdog();
         // 下得特别快（小图、被识别成网页立即取消）的，结束通知可能比 downloadId 先到，先存着的现在处理
         const early = earlyEnds.get(downloadId);
         if (early) { earlyEnds.delete(downloadId); await handleEnd(downloadId, early); }
@@ -534,8 +556,7 @@ async function pump() {
         await onItemFailed(item, String(err && err.message || err), true);
       }
 
-      // 固定间隔本身就是机器特征，加点随机抖动
-      await new Promise((r) => setTimeout(r, BETWEEN_MS + Math.random() * 1200));
+      await new Promise((r) => setTimeout(r, BETWEEN_MS + Math.random() * 40));
     }
   } finally {
     pumping = false;
@@ -553,15 +574,23 @@ async function onItemDone(item) {
   pump();
 }
 
+const NON_RETRYABLE_REASONS = new Set(["USER_CANCELED", "SERVER_FORBIDDEN", "SERVER_UNAUTHORIZED"]);
+
 async function onItemFailed(item, reason, fromPump) {
   delete item.dlId;
   if (item.urls && item.urlIdx + 1 < item.urls.length) {
-    item.urlIdx++;
+    const expired = NON_RETRYABLE_REASONS.has(reason);
+    const playIdx = expired
+      ? item.urls.findIndex((u, idx) => idx > item.urlIdx && /\/aweme\/v1\/play\//.test(u))
+      : -1;
+    item.urlIdx = playIdx >= 0 ? playIdx : item.urlIdx + 1;
     item.url = item.urls[item.urlIdx];
     item.tries = 0;
-    queue.push(item);
+    // 对已过期的签名 CDN 链（返回 403/HTML）优先直接切到 /aweme/v1/play/ 兜底地址并插回队头立即重放
+    if (expired) queue.unshift(item);
+    else queue.push(item);
     await saveItem(item);
-  } else if (item.tries + 1 < MAX_TRIES) {
+  } else if (!NON_RETRYABLE_REASONS.has(reason) && item.tries + 1 < MAX_TRIES) {
     item.tries++;
     queue.push(item);
     await saveItem(item);
@@ -576,18 +605,30 @@ async function onItemFailed(item, reason, fromPump) {
 
 // ---------- 看门狗 ----------
 //
-// 正在下的文件占着本平台唯一的通道。它要是在 Chrome 里停住了（被暂停、危险文件等用户确认、
-// 网络卡死），或者结束了但 service worker 正好没接到 onChanged，队列就会一直卡着不动。
-// 每分钟问 Chrome 一遍：结束了的补收尾；被暂停的恢复；连续 STALL_CHECKS 次一个字节都没涨的
-// 取消掉（走 onChanged 的 interrupted → 换下一个候选直链）。最后顺手 pump 一次。
-const STALL_CHECKS = 3;
+// 有下载在进行时每 15 秒巡检一次，结合 30 秒 alarm 兜底：结束了的补收尾；被暂停的恢复；
+// 连续 STALL_CHECKS 次（约 30 秒）一个字节都没涨的取消掉，换下一个候选直链或腾出通道。
+const STALL_CHECKS = 2;
+const WATCHDOG_INTERVAL_MS = 15_000;
 const progressMem = new Map();   // downloadId -> { bytes, still }
+let watchdogTimer = null;
+let lastWatchdogAt = 0;
+
+function scheduleWatchdog() {
+  if (watchdogTimer || (!inflight.size && !starting.size)) return;
+  watchdogTimer = setTimeout(() => {
+    watchdogTimer = null;
+    watchdog().catch((e) => console.warn(LOG_TAG, "看门狗出错", e));
+  }, WATCHDOG_INTERVAL_MS);
+}
 
 async function watchdog() {
   await ready;
-  // 启动下载那一步卡死（startDownload 一直不返回等）：超过 2 分钟没进展就放掉，重新 pump
-  if (pumping && Date.now() - pumpBeat > 120_000) {
-    console.warn(LOG_TAG, "pump 卡住超过 2 分钟，重置");
+  const now = Date.now();
+  const countStall = now - lastWatchdogAt >= 10_000;
+  lastWatchdogAt = now;
+  // 启动下载那一步卡死（startDownload 一直不返回等）：超过 45 秒没进展就放掉，重新 pump
+  if (pumping && now - pumpBeat > 45_000) {
+    console.warn(LOG_TAG, "pump 卡住超过 45 秒，重置");
     pumping = false;
   }
   for (const [id, item] of [...inflight]) {
@@ -608,7 +649,12 @@ async function watchdog() {
     }
     if (d.paused && d.canResume) { chrome.downloads.resume(id).catch(() => {}); continue; }
     const m = progressMem.get(id) || { bytes: -1, still: 0 };
-    if (d.bytesReceived === m.bytes) m.still++; else { m.bytes = d.bytesReceived; m.still = 0; }
+    if (d.bytesReceived === m.bytes) {
+      if (countStall) m.still++;
+    } else {
+      m.bytes = d.bytesReceived;
+      m.still = 0;
+    }
     progressMem.set(id, m);
     if (m.still >= STALL_CHECKS) {
       progressMem.delete(id);
@@ -618,13 +664,14 @@ async function watchdog() {
   }
   for (const id of progressMem.keys()) if (!inflight.has(id)) progressMem.delete(id);
   pump();
+  scheduleWatchdog();
 }
 
 // ---------- 清理下载记录 ----------
 //
 // chrome.downloads 每个文件都在 Chrome 下载历史留一条记录，Chrome 自己从不清，攒到几十万条
 // 会拖慢整个浏览器。只 erase 记录（不碰盘上文件），只挑本扩展发起的、已结束的、不在 inflight 里的。
-const ERASE_EVERY = 200;
+const ERASE_EVERY = 100;
 const SWEEP_PAGE = 500;
 let endedSinceSweep = 0;
 let sweeping = null;
@@ -666,8 +713,8 @@ function sweepRecords() {
   return sweeping;
 }
 
-chrome.runtime.onStartup.addListener(() => { sweepRecords(); });
-chrome.runtime.onInstalled.addListener(() => { sweepRecords(); });
+chrome.runtime.onStartup.addListener(() => { ready.then(() => applyQuietUi(quietDownload)); sweepRecords(); });
+chrome.runtime.onInstalled.addListener(() => { ready.then(() => applyQuietUi(quietDownload)); sweepRecords(); });
 
 // CDN 个别边缘节点不给视频，回一个验证/拦截网页。以前这种会被存成 .html，Chrome 再当成
 // 危险文件拦下来——拦下来的下载可能一直挂在"等用户确认"，不完成也不失败，白占一个并发名额。
@@ -759,6 +806,7 @@ async function stateSnapshot() {
     queued: queue.length,
     active: activeCount(),
     pausedBy,
+    quietDownload,
     stats: await ensureStats(),
     byPlatform: countByPlatform()
   };
@@ -816,6 +864,17 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 
   if (msg.cmd === "getState") {
     stateSnapshot().then(sendResponse);
+    return true;
+  }
+
+  if (msg.cmd === "setQuiet") {
+    (async () => {
+      await ready;
+      quietDownload = !!msg.quiet;
+      applyQuietUi(quietDownload);
+      await chrome.storage.local.set({ quietDownload }).catch(() => {});
+      sendResponse(await stateSnapshot());
+    })();
     return true;
   }
 

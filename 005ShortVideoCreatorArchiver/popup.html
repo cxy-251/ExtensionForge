@@ -22,9 +22,12 @@
     </details>
     <div class="tools">
       <button class="link" id="btnImport">📂 从磁盘导入已下记录</button>
+      <label class="quiet-opt" title="隐藏 Chrome 右上角下载气泡提示（需重载或重新打开标签后对新下载生效）">
+        <input type="checkbox" id="chkQuiet" checked> 隐藏下载气泡
+      </label>
     </div>
-    <p class="hint">采集和「下载全部」在创作者主页右下角的面板上。每个平台各下各的；「暂停」只停止出队，正在下的照常下完；
-      「清空」清掉这个平台还在排队的。卡住 3 分钟没进度的下载会自动换候选地址重来。队列重启浏览器后会接着下。</p>
+    <p class="hint">采集和「下载全部」在创作者主页右下角的面板上。每个平台最多 6 路并发下载、各下各的；「暂停」只停止出队，正在下的照常下完；
+      「清空」清掉这个平台还在排队的。卡住约 30 秒没进度的下载会自动换候选地址重来。队列重启浏览器后会接着下。</p>
   </div>
   <script src="popup.js"></script>
 </body>
