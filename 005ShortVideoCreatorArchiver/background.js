@@ -748,32 +748,124 @@ chrome.runtime.onInstalled.addListener(() => { ready.then(() => applyQuietUi(qui
 // 在 Chrome 拿到响应头、还没开始写盘时看一眼类型：是网页就直接取消，onChanged 收到
 // interrupted 后照常走 onItemFailed 换下一个候选直链。
 //
-// 注册了 onDeterminingFilename 之后，download() 里给的 filename 不一定还算数，所以本扩展
-// 发起的下载在这里把路径再明确给一次（startDownload 先按 url 记下）；别人的下载原样放行。
-const pendingNames = new Map();   // url -> { filename, conflictAction }
+// 注册了 onDeterminingFilename 之后，download() 里给的 filename 会被忽略，必须在监听里
+// suggest 一次。以前按完整 URL 只存一个名字，对不上就 suggest() 放空。同一个 URL 两笔
+// 叠在一起时，后一笔会丢掉名字，文件落到下载目录第一层；地址末尾没有文件名时，中文
+// Chrome 的默认名是「下载.mp4」。现在按 downloadId 对；URL 只在同时只有一笔时才用。
+// 对不上就等这次 download() 返回 id，id 和路径另写入 storage.session。
+const pendingByUrl = new Map();   // url -> suggestion[]
+const pendingById = new Map();    // downloadId -> suggestion
+const filenameWaiters = new Map(); // downloadId -> (suggestion|null) => void
+
+function rememberSuggestion(suggestion) {
+  const list = pendingByUrl.get(suggestion.url) || [];
+  list.push(suggestion);
+  pendingByUrl.set(suggestion.url, list);
+}
+
+function forgetSuggestion(suggestion) {
+  const list = pendingByUrl.get(suggestion.url);
+  if (list) {
+    const i = list.indexOf(suggestion);
+    if (i >= 0) list.splice(i, 1);
+    if (!list.length) pendingByUrl.delete(suggestion.url);
+  }
+  if (suggestion.id != null) pendingById.delete(suggestion.id);
+}
+
+function takeUniqueUrl(url) {
+  const list = url && pendingByUrl.get(url);
+  if (!list || list.length !== 1) return null;
+  const suggestion = list.pop();
+  pendingByUrl.delete(url);
+  if (suggestion.id != null) pendingById.delete(suggestion.id);
+  return suggestion;
+}
 
 function startDownload(url, filename, conflictAction) {
-  pendingNames.set(url, { filename, conflictAction });
+  const suggestion = { url, filename, conflictAction };
+  rememberSuggestion(suggestion);
   return chrome.downloads.download({ url, filename, conflictAction, saveAs: false })
-    .catch((err) => { pendingNames.delete(url); throw err; });
+    .then((id) => {
+      suggestion.id = id;
+      const key = "dlname:" + id;
+      if (!suggestion.used) pendingById.set(id, suggestion);
+      if (chrome.storage && chrome.storage.session) {
+        const op = suggestion.used
+          ? chrome.storage.session.remove(key)
+          : chrome.storage.session.set({ [key]: { filename, conflictAction } });
+        op.catch(() => {});
+      }
+      const waiter = filenameWaiters.get(id);
+      if (waiter) {
+        filenameWaiters.delete(id);
+        waiter(suggestion);
+      }
+      return id;
+    })
+    .catch((err) => {
+      forgetSuggestion(suggestion);
+      throw err;
+    });
 }
 
 // 图片的扩展名按实际类型定：小红书原图可能是 jpeg 也可能是 webp/png，统一叫 .jpg 会对不上
 const IMAGE_EXT = { "image/jpeg": "jpg", "image/webp": "webp", "image/png": "png", "image/gif": "gif", "image/avif": "avif", "image/heic": "heic" };
 
+function withImageExt(suggestion, mime) {
+  if (!suggestion) return null;
+  const ext = IMAGE_EXT[(mime || "").split(";")[0].trim().toLowerCase()];
+  if (ext && /\.jpg$/i.test(suggestion.filename)) {
+    suggestion.filename = suggestion.filename.replace(/\.jpg$/i, "." + ext);
+  }
+  return suggestion;
+}
+
 chrome.downloads.onDeterminingFilename.addListener((d, suggest) => {
   if (d.byExtensionId !== chrome.runtime.id) { suggest(); return; }
-  const name = pendingNames.get(d.url);
-  pendingNames.delete(d.url);
-  if (/^text\/html\b/i.test(d.mime || "")) {
-    suggest();
-    chrome.downloads.cancel(d.id).catch(() => {});
-    return;
+  const html = /^text\/html\b/i.test(d.mime || "");
+  let suggestion = pendingById.get(d.id) || null;
+  if (!suggestion) suggestion = takeUniqueUrl(d.url) || takeUniqueUrl(d.finalUrl);
+  const finish = (s) => {
+    const held = pendingById.get(d.id);
+    if (held) forgetSuggestion(held);
+    else if (s && s.url) forgetSuggestion(s);
+    if (s) s.used = true;
+    if (chrome.storage && chrome.storage.session) {
+      chrome.storage.session.remove("dlname:" + d.id).catch(() => {});
+    }
+    if (html) {
+      suggest();
+      chrome.downloads.cancel(d.id).catch(() => {});
+      return;
+    }
+    s = withImageExt(s, d.mime);
+    if (!s) { suggest(); return; }
+    suggest({ filename: s.filename, conflictAction: s.conflictAction });
+  };
+  if (suggestion || html) { finish(suggestion); return; }
+
+  let settled = false;
+  const timer = setTimeout(() => once(null), 3000);
+  function once(s) {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    filenameWaiters.delete(d.id);
+    finish(s);
   }
-  if (!name) { suggest(); return; }
-  const ext = IMAGE_EXT[(d.mime || "").split(";")[0].trim().toLowerCase()];
-  if (ext && /\.jpg$/i.test(name.filename)) name.filename = name.filename.replace(/\.jpg$/i, "." + ext);
-  suggest(name);
+  filenameWaiters.set(d.id, once);
+  // download() 可能在登记等待之前就返回，补看一次，避免同一 URL 的两笔都空等
+  const late = pendingById.get(d.id);
+  if (late) once(late);
+  if (chrome.storage && chrome.storage.session) {
+    const key = "dlname:" + d.id;
+    chrome.storage.session.get(key).then((got) => {
+      const saved = got && got[key];
+      if (saved && saved.filename) once(saved);
+    }).catch(() => {});
+  }
+  return true;
 });
 
 // downloadId 还没登记就先到的结束通知，等 pump 登记完再处理（只留最近的，免得越攒越多）
