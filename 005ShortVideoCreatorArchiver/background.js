@@ -377,6 +377,8 @@ function expand(work, root) {
 //
 // downloaded.txt 不能每下一条就写（下载栏刷一串提示），也不能用计时器防抖（SW 被杀就
 // 永远写不出来）。靠真实事件攒批：同一作者攒够 5 条，或者整条队列跑空，才真正写一次。
+// 同一路径的上一次还没落盘就再写一次，Chrome 会弹出「重名，要不要覆盖」。download()
+// 返回只说明拿到了 id，所以要等这一次结束，才允许同一作者写下一次。
 
 const arcMem = new Map();      // "<platform>:<author>" -> Set<videoId>
 const txtWriting = new Set();
@@ -443,10 +445,35 @@ async function writeTxtViaDownload(platform, author) {
   const body = ids.sort().map((id) => p.archivePrefix + " " + id).join("\n") + "\n";
   const path = joinPath([p.saveRoot, author]) + "/downloaded.txt";
   try {
-    await startDownload("data:text/plain;charset=utf-8," + encodeURIComponent(body), path, "overwrite");
+    const downloadId = await startDownload(
+      "data:text/plain;charset=utf-8," + encodeURIComponent(body), path, "overwrite");
+    if (downloadId != null) await waitDownloadSettled(downloadId);
   } catch (err) {
     console.warn(LOG_TAG, "写 downloaded.txt 失败", platform, author, err);
   }
+}
+
+// 同一份 downloaded.txt 两次下载叠在一起时，后一次会卡在「要不要覆盖」的保存窗口。
+// 这里等到 state 离开 in_progress（写完、失败或被取消）再返回。
+function waitDownloadSettled(id) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (item) => {
+      if (settled) return;
+      settled = true;
+      try { chrome.downloads.onChanged.removeListener(onChanged); } catch (_) {}
+      resolve(item || null);
+    };
+    function onChanged(delta) {
+      if (delta.id !== id || !delta.state || delta.state.current === "in_progress") return;
+      chrome.downloads.search({ id }).then((items) => finish(items[0])).catch(() => finish(null));
+    }
+    chrome.downloads.onChanged.addListener(onChanged);
+    chrome.downloads.search({ id }).then((items) => {
+      const item = items[0];
+      if (!item || item.state !== "in_progress") finish(item);
+    }).catch(() => finish(null));
+  });
 }
 
 // ---------- 失败清单 ----------
