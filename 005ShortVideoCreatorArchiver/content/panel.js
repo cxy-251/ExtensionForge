@@ -50,6 +50,8 @@
     queue: null                // 最近一次 getState 的结果
   };
 
+  const MAX_DURATION_SEC = 60; // 超过 1 分钟不算真正短视频，自动跳过并登记为已存，防止母库臃肿
+
   const dlKey = (id) => "dl:" + A.platform + ":" + id;
 
   // ---------- 和 background 通信 ----------
@@ -115,19 +117,42 @@
 
     let parsed = [];
     try { parsed = A.parsePayload(entry); } catch (err) { LOG("解析异常", err); }
-    const { added, listed, blocked } = absorb(parsed, kind);
+    const { added, listed, blocked, tooLongList } = absorb(parsed, kind);
     LOG(kind === "api" ? entry.url : `[state:${entry.key}]`, "→ 解析", parsed.length, "新增", added,
       listed ? `待取详情+${listed}` : "", blocked ? `丢弃${blocked}(不是本主页作者)` : "");
-    if (added || listed) { renderPanel(); refreshDownloaded(); }
+    if (tooLongList && tooLongList.length) archiveTooLongWorks(tooLongList);
+    if (added || listed || (tooLongList && tooLongList.length)) { renderPanel(); refreshDownloaded(); }
+  }
+
+  async function archiveTooLongWorks(list) {
+    const unrecorded = list.filter((w) => w && w.videoId && !S.downloaded.has(w.videoId));
+    if (!unrecorded.length) return;
+    for (const w of unrecorded) S.downloaded.add(w.videoId);
+    renderPanel();
+    try {
+      await send({
+        cmd: "recordArchived",
+        items: unrecorded.map((w) => ({
+          platform: A.platform,
+          workId: w.videoId,
+          author: sanitize(w.author || currentAuthor() || "未知作者"),
+        })),
+      });
+    } catch (_) {}
   }
 
   // 把解析出的 Work 收进 works / pending。kind 为 "state" 的（首屏状态）拿不到作者 id 就不收
   function absorb(parsed, kind) {
     let added = 0, blocked = 0, listed = 0;
+    const tooLongList = [];
     for (const w of parsed) {
       if (!w.videoId || (!w.needsDetail && !w.videoUrl && !w.imageUrls.length)) continue;
       const verifiable = w.ownerId && S.owner !== "self";
       if ((verifiable && w.ownerId !== S.owner) || (kind === "state" && !w.ownerId)) { blocked++; continue; }
+      if (w.kind === "video" && Number(w.durationSec || 0) > MAX_DURATION_SEC) {
+        w.tooLong = true;
+        tooLongList.push(w);
+      }
       if (w.needsDetail) {
         if (!S.works.has(w.videoId) && !S.pending.has(w.videoId)) { S.pending.set(w.videoId, w); listed++; }
         continue;
@@ -138,12 +163,14 @@
       if (!prev.videoUrl && w.videoUrl) { prev.videoUrl = w.videoUrl; prev.videoUrls = w.videoUrls; }
       if (!prev.imageUrls.length && w.imageUrls.length) prev.imageUrls = w.imageUrls;
       if (!prev.title && w.title) prev.title = w.title;
+      if (!prev.durationSec && w.durationSec) prev.durationSec = w.durationSec;
+      if (w.tooLong) prev.tooLong = true;
       if ((!prev.author || prev.author === "未知作者") && w.author && w.author !== "未知作者") prev.author = w.author;
       // 先到的回包可能还没带图片，kind 先被判成 video；后到的补全了就得跟着重算，
       // 不然图集会被当视频下成一段音频
       prev.kind = A.kindOf(prev);
     }
-    return { added, listed, blocked };
+    return { added, listed, blocked, tooLongList };
   }
 
   // ---------- 已下载去重 ----------
@@ -347,7 +374,14 @@
       row.append(idx, badge);
       if (S.downloaded.has(w.videoId)) {
         row.classList.add("item-done");
-        const done = document.createElement("span"); done.className = "badge done"; done.textContent = "已存";
+        const done = document.createElement("span");
+        done.className = "badge done";
+        if (w.tooLong) {
+          done.textContent = "超长跳过";
+          done.title = `时长约 ${w.durationSec} 秒（超过 1 分钟），已自动跳过并记入已存`;
+        } else {
+          done.textContent = "已存";
+        }
         row.append(done);
       }
       row.append(name);
@@ -538,7 +572,10 @@
         if (S.owner !== owner) return "";
         if (r.blocked) { detailRun.blocked = r.blocked; return r.blocked; }
         if (r.work) {
-          absorb([r.work], "detail");
+          const res = absorb([r.work], "detail");
+          if (res.tooLongList && res.tooLongList.length) {
+            archiveTooLongWorks(res.tooLongList);
+          }
           refreshDownloaded();
         } else if (S.tries.get(item.videoId) >= 2) {
           detailRun.missing++;

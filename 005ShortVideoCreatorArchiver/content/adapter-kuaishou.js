@@ -85,6 +85,9 @@
     // 带 pkey= 的是 CDN 通用签名链，异地也能下；provider=self 的 ndcimgs 链可能锁会话，排后面
     videoUrls = videoUrls.sort((a, b) => (/[?&]pkey=/.test(b) ? 1 : 0) - (/[?&]pkey=/.test(a) ? 1 : 0));
 
+    const rawDur = Number(photo.duration || 0);
+    const durationSec = rawDur > 1000 ? Math.round(rawDur / 1000) : Math.round(rawDur);
+
     const w = {
       platform: "kuaishou",
       videoId,
@@ -96,6 +99,7 @@
         photo.realLikeCount || photo.likeCount || photo.like_count ||
         deepGet(photo, ["counts", "displayLike"]) || 0,
       timestampMs: Number(photo.timestamp || photo.createTime || photo.time || 0),
+      durationSec,
       cover: pickUrl(photo.coverUrl, photo.coverUrls, photo.webpCoverUrls, photo.coverThumbnailUrls),
       videoUrl: videoUrls[0] || "",
       videoUrls,
@@ -113,6 +117,8 @@
     if (!videoId) return null;
     const imageUrls = Array.isArray(it.imgUrls) ? collectUrls(it.imgUrls) : buildAtlas(it.atlas);
     const videoUrls = collectUrls(it.playUrl, it.mainMvUrls, it.photoUrl, it.mp4Url, it.srcNoMark);
+    const rawDurMob = Number(it.duration || 0);
+    const durationSecMob = rawDurMob > 1000 ? Math.round(rawDurMob / 1000) : Math.round(rawDurMob);
     const w = {
       platform: "kuaishou",
       videoId: String(videoId),
@@ -120,6 +126,7 @@
       title: it.caption || it.title || "",
       likeCount: deepGet(it, ["counts", "displayLike"]) || it.likeCount || 0,
       timestampMs: Number(it.timestamp || it.createTime || 0),
+      durationSec: durationSecMob,
       cover: pickUrl(it.coverUrl, it.coverUrls, it.webpCoverUrls),
       videoUrl: videoUrls[0] || "",
       videoUrls,

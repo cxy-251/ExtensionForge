@@ -24,8 +24,19 @@
 
     const video = item.video || {};
     const bitrates = Array.isArray(video.bitrateInfo) ? video.bitrateInfo : [];
+    // 默认优先排 720p 档位
+    const sortedBitrates = bitrates.slice().sort((a, b) => {
+      const is720 = (x) => {
+        const gear = String((x && (x.GearName || x.gearName || x.gear_name)) || "").toLowerCase();
+        const w = Number(deepGet(x, ["PlayAddr", "Width"]) || deepGet(x, ["playAddr", "width"]) || 0);
+        const h = Number(deepGet(x, ["PlayAddr", "Height"]) || deepGet(x, ["playAddr", "height"]) || 0);
+        const short = w > 0 && h > 0 ? Math.min(w, h) : 0;
+        return gear.includes("720") || (short >= 700 && short <= 760);
+      };
+      return (is720(b) ? 1 : 0) - (is720(a) ? 1 : 0);
+    });
     let videoUrls = [];
-    bitrates.forEach((br) => {
+    sortedBitrates.forEach((br) => {
       const urls = deepGet(br, ["PlayAddr", "UrlList"]) || deepGet(br, ["playAddr", "urlList"]);
       if (Array.isArray(urls)) videoUrls.push(...urls);
     });
@@ -36,6 +47,9 @@
       );
     }
     videoUrls = [...new Set(videoUrls)];
+
+    const rawDur = Number(deepGet(video, ["duration"]) || item.duration || 0);
+    const durationSec = rawDur > 1000 ? Math.round(rawDur / 1000) : Math.round(rawDur);
 
     const images = item.imagePost && Array.isArray(item.imagePost.images) ? item.imagePost.images : [];
     const imageUrls = images
@@ -52,6 +66,7 @@
       title: item.desc || "",
       likeCount: deepGet(item, ["stats", "diggCount"]) || deepGet(item, ["statsV2", "diggCount"]) || 0,
       timestampMs: Number(item.createTime || 0) * 1000,
+      durationSec,
       cover: pickUrl(deepGet(video, ["cover"]), deepGet(video, ["originCover"]), deepGet(video, ["dynamicCover"])),
       videoUrl: videoUrls[0] || "",
       videoUrls,

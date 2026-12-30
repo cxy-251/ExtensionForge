@@ -24,20 +24,33 @@
     if (!videoId) return null;
 
     const video = aweme.video || {};
-    // bit_rate[] 是官方给的多档画质数组，一般第一档最高
+    // bit_rate[] 是官方给的多档画质数组，默认优先取 720p 档位，更小也更省空间
     const bitRates = Array.isArray(video.bit_rate) ? video.bit_rate : [];
+    const sortedBitRates = bitRates.slice().sort((a, b) => {
+      const is720 = (x) => {
+        const gear = String((x && x.gear_name) || "").toLowerCase();
+        const w = Number(deepGet(x, ["play_addr", "width"]) || 0);
+        const h = Number(deepGet(x, ["play_addr", "height"]) || 0);
+        const short = w > 0 && h > 0 ? Math.min(w, h) : 0;
+        return gear.includes("720") || (short >= 700 && short <= 760);
+      };
+      return (is720(b) ? 1 : 0) - (is720(a) ? 1 : 0);
+    });
     let videoUrls = [];
-    bitRates.forEach((br) => {
+    sortedBitRates.forEach((br) => {
       const urls = deepGet(br, ["play_addr", "url_list"]);
       if (Array.isArray(urls)) videoUrls.push(...urls);
     });
     if (!videoUrls.length) videoUrls = collectUrls(deepGet(video, ["play_addr", "url_list"]));
-    // 兜底：uri 拼 1080p 播放直链，DyD 里验证过的公式
+    // 兜底：uri 拼 720p 播放直链，DyD 里验证过的公式
     if (!videoUrls.length) {
-      const uri = deepGet(video, ["play_addr", "uri"]) || deepGet(bitRates, [0, "play_addr", "uri"]);
-      if (uri) videoUrls.push(`https://aweme.snssdk.com/aweme/v1/play/?video_id=${uri}&ratio=1080p&line=0`);
+      const uri = deepGet(video, ["play_addr", "uri"]) || deepGet(sortedBitRates, [0, "play_addr", "uri"]);
+      if (uri) videoUrls.push(`https://aweme.snssdk.com/aweme/v1/play/?video_id=${uri}&ratio=720p&line=0`);
     }
     videoUrls = [...new Set(videoUrls)];
+
+    const durationMs = Number(deepGet(video, ["duration"]) || aweme.duration || 0);
+    const durationSec = durationMs > 0 ? Math.round(durationMs / 1000) : 0;
 
     const imageUrls = Array.isArray(aweme.images)
       ? aweme.images.map((im) => pickUrl(deepGet(im, ["url_list"]))).filter(Boolean)
@@ -50,6 +63,7 @@
       title: aweme.desc || aweme.preview_title || "",
       likeCount: deepGet(aweme, ["statistics", "digg_count"]) || 0,
       timestampMs: Number(aweme.create_time || 0) * 1000,   // 秒级
+      durationSec,
       cover: pickUrl(deepGet(video, ["cover", "url_list"]), deepGet(video, ["origin_cover", "url_list"])),
       videoUrl: videoUrls[0] || "",
       videoUrls,

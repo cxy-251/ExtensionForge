@@ -968,6 +968,24 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     listFailures().then((list) => sendResponse({ list }));
     return true;
   }
+  if (msg.cmd === "recordArchived") {
+    (async () => {
+      await ready;
+      for (const item of msg.items || []) {
+        if (!item || !item.workId) continue;
+        try {
+          await arcAdd({
+            platform: item.platform,
+            author: item.author,
+            workId: item.workId,
+          });
+        } catch (_) {}
+      }
+      flushPendingTxt();
+      sendResponse({ ok: true });
+    })();
+    return true;
+  }
   if (msg.cmd === "retryFailures") {
     retryFailures(msg.platform).then((added) => sendResponse({ added }));
     return true;
