@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "X点赞清理与发图推主归档助手",
+  "short_name": "X点赞管家",
+  "version": "0.1.0",
+  "description": "在 X (Twitter) 点赞页自动识别图文推文并归档去重推主 (@用户名 列表，无缝直输 omniHub)，并以防封控拟真节奏安全反选点赞，彻底清空点赞历史。",
+  "homepage_url": "https://github.com/cxy-251/ExtensionForge/tree/main/003XLikeArchiverCleaner",
+  "minimum_chrome_version": "111",
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "*://x.com/*",
+    "*://*.x.com/*",
+    "*://twitter.com/*",
+    "*://*.twitter.com/*"
+  ],
+  "action": {
+    "default_title": "X点赞管家",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://x.com/*",
+        "*://*.x.com/*",
+        "*://twitter.com/*",
+        "*://*.twitter.com/*"
+      ],
+      "js": [
+        "inject.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "*://x.com/*",
+        "*://*.x.com/*",
+        "*://twitter.com/*",
+        "*://*.twitter.com/*"
+      ],
+      "js": [
+        "content/panel.js"
+      ],
+      "run_at": "document_idle",
+      "world": "ISOLATED",
+      "all_frames": false
+    }
+  ]
+}

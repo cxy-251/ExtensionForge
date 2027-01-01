@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>X点赞管家</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-container">
+    <div class="header">
+      <div class="title">✦ X点赞清理 & 推主归档</div>
+      <div class="tag">003</div>
+    </div>
+
+    <div class="stats-card">
+      <div class="stat-item">
+        <div class="label">已归档发图推主</div>
+        <div class="val highlight" id="creators-count">0 位</div>
+      </div>
+      <div class="stat-item">
+        <div class="label">历史反选消赞</div>
+        <div class="val danger" id="unliked-count">0 条</div>
+      </div>
+    </div>
+
+    <div class="desc">
+      归档名单格式：<code>@用户名</code>（每行一个），可直通 omniHub 桌面端「下载 → X」原图归档。
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="btn-copy">
+        📋 复制 @推主 清单 (进 omniHub)
+      </button>
+      <button class="btn btn-secondary" id="btn-export">
+        💾 导出为 .txt
+      </button>
+      <button class="btn btn-secondary" id="btn-open-x">
+        🚀 打开 X 点赞页
+      </button>
+      <button class="btn btn-outline-danger" id="btn-clear">
+        🗑️ 清空已存推主名单
+      </button>
+    </div>
+
+    <div class="footer">
+      防封控安全节拍：2.0s~3.6s 随机抖动 + 35条降温微休眠
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
